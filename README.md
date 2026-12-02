@@ -1,19 +1,30 @@
 # NflNeuralNet
 
-A neural network for predicting NFL game outcomes.
+A neural net that predicts fantasy football points (ESPN scoring) from NFL weekly player stats (1999–2026), ranks players, and picks a fantasy team.
+
+See [milestones.md](milestones.md) for the plan and progress.
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/) (installs Python 3.12 and all dependencies)
+
+## Setup
+
+```bash
+uv sync
+```
 
 ## Running
 
 ```bash
-dotnet run --project src/NflNeuralNet
+uv run nflnn --help
 ```
 
-## Testing
+## Testing & linting
 
 ```bash
-dotnet test
+uv run pytest
+uv run ruff check .
 ```
 
-## Prerequisites
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+Data is downloaded into `data/` (git-ignored). Data source: [nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0).

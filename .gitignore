@@ -1,31 +1,22 @@
-## .NET
-bin/
-obj/
-*.user
-*.suo
-*.userosscache
-*.sln.docstates
+## Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+dist/
+build/
+*.egg-info/
 
-## User-specific files
-*.rsuser
-*.DotSettings.user
-
-## Build results
-[Dd]ebug/
-[Rr]elease/
-x64/
-x86/
-
-## NuGet
-**/[Pp]ackages/*
-*.nupkg
-**/packages/*
+## Model outputs
+models_out/
+*.pt
 
 ## Secrets — never commit
-appsettings.Development.json
+.env
 
 ## IDE
-.vs/
 .vscode/
 .idea/
 *.swp
@@ -34,5 +25,5 @@ appsettings.Development.json
 ## macOS
 .DS_Store
 
-## Personal Data
+## Data (downloaded, large)
 data/
