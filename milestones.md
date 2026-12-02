@@ -112,14 +112,20 @@ We only use seasons with weekly player stats, which in nflverse means 1999 onwar
 ## M3 — Fantasy scoring engine
 **Goal:** Turn raw stats into ESPN fantasy points.
 
-- [ ] Load rules from `config/scoring/espn.yaml`.
-- [ ] Compute points per player-week and per player-season.
-- [ ] Unit tests with hand-calculated examples (e.g., a known 2-TD, 100-yard game).
-- [ ] Spot-check 5–10 player seasons against ESPN's or another site's published PPR totals.
-- [ ] Use nflverse `fumbles_lost_total` for fumbles lost. It includes fumbles on kick/punt returns, which ESPN counts. Adding up `rushing_`/`receiving_`/`sack_fumbles_lost` misses them (found 2026-12-02 in the week 12 test).
-- [ ] Automated check against ESPN's official points: score **random weeks of 2024 and 2025** from nflverse and compare with ESPN's `appliedTotal` from their API. Match players by ESPN ID, falling back to name when the ID crosswalk is missing one.
-  - First run (2026-12-02): 2024 weeks 1, 6, 10 and 2025 weeks 5, 8, 17: **1,921/1,921 exact matches**, and every ESPN player who scored points was found in nflverse.
+- [x] Load rules from `config/scoring/espn.yaml` (`src/nflnn/scoring/espn.py`).
+- [x] Compute points per player-week (`score_weeks`) and per player-season (`score_seasons`, regular season only, no playoffs).
+- [x] Unit tests with hand-calculated examples, including the real 2026 week 12 lines for Josh Allen, James Cook and Zach Charbonnet (`tests/test_scoring.py`).
+- [x] Spot-check season totals: ESPN's top 25 players' season totals for 2024 and 2025 (49/50 exact; see below).
+- [x] Use nflverse `fumbles_lost_total` for fumbles lost. It includes fumbles on kick/punt returns, which ESPN counts; adding up `rushing_`/`receiving_`/`sack_fumbles_lost` misses them.
+- [x] Automated check against ESPN's official points: `uv run nflnn verify-scoring` scores **random weeks of 2024 and 2025** plus ESPN's top-25 season totals, and compares them with ESPN's `appliedTotal`. Players are matched by ESPN ID, then by name. ESPN responses are cached in `data/raw/espn/verify/`.
+  - Passes at ≥ 99.5% exact matches with every ESPN scorer found. Rare differences are stat disagreements between the two sources, not scoring rules.
+  - Run on 2026-12-02 (seed 7: 2024 weeks 5, 11, 13; 2025 weeks 2, 3, 4): **2,081/2,083 exact (99.90%)**. The two misses:
+    - George Holani, 2025 week 2: nflverse credits a special-teams TD; ESPN's stats show kick returns but no TD (6-point difference).
+    - Caleb Williams, 2025 week 6: rushing yards −2 (ESPN) vs +3 (nflverse), a 0.5-point difference in his season total.
+  - Earlier run (random weeks 2024: 1, 6, 10; 2025: 5, 8, 17): 1,921/1,921 exact.
   - Note for the API: requests that set a `limit` must also include a sort, or ESPN returns HTTP 400.
+
+**Status:** ✅ Done 2026-12-02.
 
 **Done when:** tests pass and the spot-checks match within rounding.
 
