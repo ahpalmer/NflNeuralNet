@@ -1,0 +1,40 @@
+[project]
+name = "nflnn"
+version = "0.1.0"
+description = "Neural net that predicts fantasy football points and picks a fantasy team"
+readme = "README.md"
+authors = [
+    { name = "ahpalmer", email = "11614744+ahpalmer@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "nflreadpy>=0.1.5",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
+    "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
+]
+
+[project.scripts]
+nflnn = "nflnn:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "jupyter>=1.1.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

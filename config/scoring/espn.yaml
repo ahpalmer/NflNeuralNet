@@ -1,0 +1,85 @@
+# ESPN fantasy football scoring: the "FFL PPR Scoring" league template.
+#
+# Source (confirmed 2026-12-02): ESPN's unofficial fantasy API
+#   https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/2026/segments/0/leaguedefaults/3?view=mSettings
+# leaguedefaults/1 is the "Standard" template: identical except it has no points per reception.
+# Numbers in comments are ESPN statIds, mapped to names with the espn-api package
+# (github.com/cwendt94/espn-api, espn_api/football/constant.py).
+#
+# "Fractional" in ESPN's docs means decimal points for yardage (0.04 per passing yard),
+# not half-PPR.
+
+passing:
+  yards: 0.04            # 3  (1 point per 25 yards)
+  td: 4                  # 4
+  interception: -2       # 20
+  two_point: 2           # 19
+rushing:
+  yards: 0.1             # 24 (1 point per 10 yards)
+  td: 6                  # 25
+  two_point: 2           # 26
+receiving:
+  reception: 1           # 53 (full PPR)
+  yards: 0.1             # 42
+  td: 6                  # 43
+  two_point: 2           # 44
+misc:
+  fumble_lost: -2        # 72
+  fumble_recovered_td: 6 # 63 (offensive fumble recovered for a TD)
+  kick_return_td: 6      # 101
+  punt_return_td: 6      # 102
+
+# Used later (milestone M10).
+kicking:
+  fg_made_0_39: 3        # 80
+  fg_made_40_49: 4       # 77
+  fg_made_50_59: 5       # 198
+  fg_made_60_plus: 6     # 201
+  fg_missed: -1          # 85
+  xp_made: 1             # 86
+  # Missed extra points (88) are not penalized in the default template.
+
+defense_special_teams:
+  sack: 1                # 99
+  interception: 2        # 95
+  fumble_recovered: 2    # 96
+  blocked_kick: 2        # 97
+  safety: 2              # 98
+  td: 6                  # 93 blocked kick TD, 101/102 return TDs, 103 INT return TD, 104 fumble return TD
+  two_point_return: 2    # 206
+  one_point_safety: 1    # 209
+  points_allowed:        # 89-92, 123-125 (18-27 points allowed scores 0)
+    "0": 5
+    "1-6": 4
+    "7-13": 3
+    "14-17": 1
+    "18-27": 0
+    "28-34": -1
+    "35-45": -3
+    "46+": -5
+  yards_allowed:         # 128-136 (300-349 yards allowed scores 0)
+    "0-99": 5
+    "100-199": 3
+    "200-299": 2
+    "300-349": 0
+    "350-399": -1
+    "400-449": -3
+    "450-499": -5
+    "500-549": -6
+    "550+": -7
+
+# Roster: ESPN default slots (same in both templates), confirmed to match the user's league.
+# League size: ESPN's default is 10; the user's league has 11 teams.
+# Change `teams` if the league grows or shrinks. It only affects rankings and the draft (M7),
+# not the neural net, so no retraining is needed.
+roster:
+  teams: 11
+  QB: 1
+  RB: 2
+  WR: 2
+  TE: 1
+  FLEX: 1                # RB/WR/TE
+  DST: 1
+  K: 1
+  bench: 7
+  IR: 1
