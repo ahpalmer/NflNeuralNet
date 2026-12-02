@@ -134,12 +134,30 @@ We only use seasons with weekly player stats, which in nflverse means 1999 onwar
 ## M4 — Exploration & baselines
 **Goal:** Understand the data and set the bar the neural net has to beat.
 
-- [ ] Notebook: points by position, age curves, year-to-year consistency, scoring by era.
-- [ ] Baseline 1: "same as last year."
-- [ ] Baseline 2: weighted average of the last 3 seasons.
-- [ ] Baseline 3: linear regression.
-- [ ] Baseline 4: LightGBM (gradient-boosted trees; often strong on this kind of table data).
-- [ ] Metrics: MAE/RMSE on season points, plus Spearman rank correlation of the top-N per position (ranking is what matters for drafting).
+- [x] Notebook `notebooks/01_exploration.ipynb`: points by position over the years, age curves, year-to-year consistency, who scores 0.
+  - Top QBs have usually outscored every other position since ~2011; early 2000s were RB-dominated. TEs score far less.
+  - Aging (same players year to year): RBs peak ~24 and decline fastest (−3.4 PPG by 30); WRs peak ~26; TEs ~25 and hold up better; QBs peak ~30.
+  - Year-to-year correlation of season points is only ~0.6–0.7; QBs are the least predictable. Per-game rates are steadier than totals for RB/WR/TE.
+- [x] Example table (`src/nflnn/features/build.py`): one row per player and target season N. Universe = QB/RB/WR/TE who played in one of N-1..N-3 and are on a roster in N; target = regular-season points in N (0 if they never play). ~550–650 players per season.
+- [x] Baseline 1: "same as last year."
+- [x] Baseline 2: weighted average of the last 3 seasons played (3/2/1).
+- [x] Baseline 3: linear (ridge) regression.
+- [x] Baseline 4: LightGBM.
+- [x] Metrics (`src/nflnn/models/evaluate.py`): MAE/RMSE on season points, plus Spearman rank correlation per position among draft-relevant players (union of the top N by prediction and by actual; N = 2 QB, 4 RB, 5 WR, 2 TE per team × 11 teams).
+- [x] `uv run nflnn baselines` writes `reports/baselines.md`.
+
+**Results** (validation 2020–2022, trained on 2000–2019, M4 features: last 3 seasons' points/games/PPG, age, experience, position):
+
+| model | MAE | RMSE | rank avg |
+|---|---|---|---|
+| last_year | **37.2** | 58.6 | 0.232 |
+| weighted_3yr | 38.6 | 57.0 | 0.268 |
+| linear | 39.0 | 53.8 | **0.287** |
+| lightgbm | 37.8 | 53.5 | 0.259 |
+
+Takeaway: with only past points, nothing beats "last year" by much, and ranking draft-relevant players is hard (rank ~0.23–0.29). M5's usage, team and rookie features are the next lever.
+
+**Status:** ✅ Done 2026-12-02.
 
 **Done when:** a results table compares all baselines on the validation seasons.
 
