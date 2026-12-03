@@ -166,17 +166,33 @@ Takeaway: with only past points, nothing beats "last year" by much, and ranking 
 ## M5 — Feature engineering (season-long)
 **Goal:** One row per player-season holding only what was known *before* that season.
 
-- [ ] Prior 1–3 seasons: stats, fantasy points, per-game rates, games played.
-- [ ] Player info: age, years in league, position, draft round/pick.
-- [ ] Usage: target share, carry share, red-zone usage (where available).
-- [ ] Team context: team pass/rush volume, QB quality, changed teams?
-- [ ] Rookies: separate handling (draft capital, college data later if useful).
-- [ ] Use per-game rates so the 16- vs 17-game seasons compare fairly.
-- [ ] **No leakage:** never use stats from the season being predicted.
-- [ ] Time-based splits. Training data is always *earlier* than the seasons being predicted, so the model never "knows the future":
-  - **Train 1999–2019, validate 2020–2022, test 2023–2025.** Validation is for choosing model settings. The test seasons are used once, for a final honest score.
-  - **Rolling (walk-forward) validation:** train through 2019 → predict 2020, train through 2020 → predict 2021, … through 2025. Every recent season gets tested, each prediction using all data before it.
+- [x] Prior 1–3 seasons: fantasy points, games played, points per game. Prior 1–2 seasons: per-game passing/rushing/receiving rates.
+- [x] Player info: age (Sept 1), years in league, position, draft round/pick.
+- [x] Usage (`src/nflnn/features/usage.py`), prior 1–2 seasons, averaged over games played: target share, carry share, air-yards share, WOPR, snap share (2013+).
+- [ ] Red-zone usage: **deferred**. It isn't in the weekly player stats and would need play-by-play data.
+- [x] Team context: the player's team at the start of season N, and that team's offense in N-1 (pass/rush attempts per game, yards per game, pass rate, passing EPA per dropback as a QB-quality proxy, TDs and points per game). `changed_team` flag.
+- [x] Rookies: drafted QB/RB/WR/TE on a roster in their draft season (~75 per year) get rows with draft capital and team context; past stats are null. Undrafted rookies are left out.
+- [x] Per-game rates, so 16- vs 17-game seasons compare fairly.
+- [x] **No leakage:** tests change season N's stats and check that season N's features don't move (`tests/test_features.py`, `tests/test_features_full.py`).
+- [x] **Data gaps found in nflverse:** targets aren't recorded for **2003–2008** (shown as 0), and air yards are only reliable from **2009**. Both are detected from the data and set to null (unknown) instead of 0. Fantasy points aren't affected.
+- [x] Time-based splits (`src/nflnn/models/splits.py`). Training data is always *earlier* than the seasons being predicted:
+  - **Train 2000–2019, validate 2020–2022, test 2023–2025** (target seasons; 1999 is history only). Test seasons are saved for one final check in M6.
+  - **Rolling (walk-forward) validation:** train through Y-1 → predict Y, for Y = 2020…2025 (`uv run nflnn baselines --rolling`).
   - Splits are only for *measuring* the model. The final model is retrained on all of 1999–2025 (see M6).
+
+**Results** (`reports/baselines.md`; same veterans for both feature sets, so this is the fair comparison):
+
+| model | features | MAE (rolling) | rank avg (rolling) | rank avg (validation) |
+|---|---|---|---|---|
+| last_year | — | 36.5 | 0.233 | 0.232 |
+| linear | M4 | 37.6 | 0.274 | 0.287 |
+| linear | M5 | 36.1 | 0.290 | 0.297 |
+| lightgbm | M4 | 36.3 | 0.259 | 0.259 |
+| lightgbm | M5 | **34.5** | **0.301** | 0.296 |
+
+M5 features help both models; LightGBM gains most (rank 0.259 → 0.301 rolling). Including rookies, LightGBM [full] has MAE 35.1 / rank 0.242 rolling. That's the number for the neural net to beat in M6.
+
+**Status:** ✅ Done 2026-12-02 (red-zone usage deferred).
 
 **Done when:** a feature table exists, has tests guarding against leakage, and the baselines are re-run on it with both the fixed and rolling splits.
 
@@ -252,6 +268,7 @@ Takeaway: with only past points, nothing beats "last year" by much, and ranking 
 | 2026-12-02 | ESPN full-PPR scoring and default roster, 11 teams (configurable) | Matches the app being used. Confirmed from ESPN's league template via their API (see M0 and `config/scoring/espn.yaml`). |
 | 2026-12-02 | Season-long draft first, weekly later | Simpler data, and it directly answers "who are the best players." |
 | 2026-12-02 | nflverse is the data source for 1999–2025; our scores are checked against ESPN's official points on random 2024–2025 weeks | nflverse has history back to 1999, ~150 stat columns (targets, air yards, snaps) and an open license. ESPN's API is unofficial and has fewer columns, but it's the official answer for fantasy points. Week 12 of 2026: the stats were identical in both. |
+| 2026-12-02 | Treat nflverse targets 2003–2008 and air yards before 2009 as missing | They're recorded as 0 in nflverse even though players were targeted; null tells models "unknown" instead of "never targeted". |
 | 2026-12-02 | Hold out recent seasons for testing, then retrain on 1999–2025 | Honest evaluation needs unseen later seasons; the final model still learns from the newest data. Rolling validation covers every recent season. |
 
 ## Open questions

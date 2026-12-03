@@ -11,7 +11,13 @@ def in_range(rng: tuple[int, int]) -> pl.Expr:
     return pl.col("season").is_between(rng[0], rng[1])
 
 
-def run(examples: pl.DataFrame, features: list[str], splits: list[Split], teams: int) -> pl.DataFrame:
+def run(examples: pl.DataFrame, features: list[str], splits: list[Split], teams: int,
+        eval_subsets: dict[str, pl.Expr] | None = None) -> pl.DataFrame:
+    """Fit each baseline on each split's training seasons and score its test seasons.
+
+    eval_subsets: extra {label: filter} groups of test rows to score separately
+    (models are still trained on all training rows).
+    """
     rows = []
     for split in splits:
         train = examples.filter(in_range(split.train))
@@ -21,6 +27,10 @@ def run(examples: pl.DataFrame, features: list[str], splits: list[Split], teams:
             scored = test.select("player_id", "season", "position", pl.col("target_points").alias("actual"))
             scored = scored.with_columns(pl.Series("pred", pred))
             rows.append({"split": split.name, "model": name, **evaluate(scored, teams)})
+            for label, expr in (eval_subsets or {}).items():
+                mask = test.select(expr.alias("m"))["m"]
+                rows.append({"split": split.name, "model": f"{name} ({label})",
+                             **evaluate(scored.filter(mask), teams)})
     return pl.DataFrame(rows)
 
 
@@ -30,7 +40,7 @@ def summarize_rolling(results: pl.DataFrame) -> pl.DataFrame:
     metric_cols = [c for c in results.columns if c not in ("split", "model", "n")]
     return (
         rolling.group_by("model", maintain_order=True)
-        .agg([pl.col(c).mean() for c in metric_cols], pl.col("n").sum())
+        .agg(*[pl.col(c).mean() for c in metric_cols], pl.col("n").sum())
         .with_columns(pl.lit("rolling 2020-2025 (mean)").alias("split"))
         .select(results.columns)
     )
