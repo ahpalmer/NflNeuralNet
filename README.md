@@ -18,7 +18,12 @@ uv sync
 
 ```bash
 uv run nflnn --help
+uv run nflnn ingest            # download 1999-2026 NFL data into data/
+uv run nflnn verify-scoring    # check our scoring against ESPN's official points
+uv run nflnn baselines --rolling   # score baseline models -> reports/baselines.md
 ```
+
+Exploration: `uv run jupyter lab notebooks/`
 
 ## Testing & linting
 
